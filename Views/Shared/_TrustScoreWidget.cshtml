@@ -1,0 +1,64 @@
+@*
+    Trust Score Widget - Display user's trust score and review summary
+    Shows: Average rating, total reviews received, and link to see reviews
+*@
+
+<div class="trust-score-widget" style="background: linear-gradient(135deg, #ffd700, #ffed4e); padding: 24px; border-radius: 16px; margin-bottom: 32px;">
+    <div style="display: flex; align-items: center; gap: 20px;">
+        <!-- Star Icon and Score -->
+        <div style="text-align: center;">
+            <div style="font-size: 2.5rem; margin-bottom: 8px;">⭐</div>
+            <div id="trustScoreDisplay" style="font-size: 2rem; font-weight: 800; color: #333;">-</div>
+            <div style="font-size: 0.85rem; color: #666; margin-top: 4px;">Trust Score</div>
+        </div>
+
+        <!-- Score Details -->
+        <div style="flex: 1;">
+            <h3 style="margin: 0 0 12px 0; font-size: 1.3rem; font-weight: 700; color: #333;">Your Trust Profile</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.95rem;">
+                <div>
+                    <span style="color: #666;">Reviews Received:</span>
+                    <span id="reviewsReceived" style="font-weight: 600; color: #333; margin-left: 8px;">0</span>
+                </div>
+                <div>
+                    <span style="color: #666;">Reviews Given:</span>
+                    <span id="reviewsGiven" style="font-weight: 600; color: #333; margin-left: 8px;">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- View Reviews Button -->
+        <button id="viewReviewsBtn" 
+                class="btn btn-primary" 
+                style="background: #0066cc; border: none; color: white; padding: 12px 24px; border-radius: 12px; cursor: pointer; font-weight: 600; white-space: nowrap;">
+            View Reviews →
+        </button>
+    </div>
+</div>
+
+<script>
+// Load and display trust score for current user
+async function loadTrustScore(userId) {
+    try {
+        const response = await fetch(`/api/reviews/trust-score/${userId}`);
+        const data = await response.json();
+        
+        if (data.success && data.data) {
+            const score = data.data.averageTrustScore;
+            document.getElementById('trustScoreDisplay').textContent = score.toFixed(1);
+            document.getElementById('reviewsReceived').textContent = data.data.totalReviewsReceived;
+            document.getElementById('reviewsGiven').textContent = data.data.totalReviewsGiven;
+        }
+    } catch (error) {
+        console.error('Error loading trust score:', error);
+    }
+}
+
+// View reviews button handler
+document.getElementById('viewReviewsBtn')?.addEventListener('click', function() {
+    const userId = this.dataset.userId || document.getElementById('currentUserId')?.value;
+    if (userId) {
+        window.location.href = `/users/${userId}/reviews`;
+    }
+});
+</script>

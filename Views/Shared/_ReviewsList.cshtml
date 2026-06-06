@@ -1,0 +1,141 @@
+@*
+    Reviews List Widget - Display all reviews for a user
+    Shows reviewer name, rating, comment, and date
+*@
+
+<div class="reviews-list-widget">
+    <div style="margin-bottom: 32px;">
+        <h2 style="font-size: 1.8rem; font-weight: 700; margin-bottom: 24px;">Reviews</h2>
+
+        <div id="reviewsContainer" style="display: grid; gap: 16px;">
+            <!-- Reviews will be populated here -->
+        </div>
+
+        <div id="noReviewsMessage" style="text-align: center; padding: 40px; background: #f8f9fa; border-radius: 16px; color: #888;">
+            <div style="font-size: 3rem; margin-bottom: 12px;">📝</div>
+            <p style="margin: 0; font-size: 1.1rem;">No reviews yet</p>
+        </div>
+
+        <div id="reviewsLoading" style="display: none; text-align: center; padding: 40px;">
+            <div style="display: inline-block; width: 40px; height: 40px; border: 3px solid #ddd; border-top-color: #0066cc; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+            <p style="margin-top: 12px; color: #888;">Loading reviews...</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .review-card {
+        background: white;
+        border: 1px solid #eee;
+        border-radius: 12px;
+        padding: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .review-card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        border-color: #ddd;
+    }
+
+    .review-rating {
+        display: inline-block;
+        font-size: 1.3rem;
+        color: #ffd700;
+        margin-bottom: 8px;
+    }
+
+    .review-author {
+        font-weight: 600;
+        color: #333;
+        font-size: 1.05rem;
+    }
+
+    .review-date {
+        font-size: 0.85rem;
+        color: #888;
+        margin-left: 8px;
+    }
+
+    .review-comment {
+        color: #555;
+        line-height: 1.6;
+        margin-top: 12px;
+    }
+</style>
+
+<script>
+// Load reviews for a user
+async function loadReviews(revieweeId) {
+    const container = document.getElementById('reviewsContainer');
+    const noReviews = document.getElementById('noReviewsMessage');
+    const loading = document.getElementById('reviewsLoading');
+
+    try {
+        loading.style.display = 'block';
+        container.style.display = 'none';
+        noReviews.style.display = 'none';
+
+        const response = await fetch(`/api/reviews/by-user/${revieweeId}`);
+        const data = await response.json();
+
+        loading.style.display = 'none';
+
+        if (!data.success) {
+            throw new Error(data.message || 'Failed to load reviews');
+        }
+
+        const reviews = data.data || [];
+
+        if (reviews.length === 0) {
+            noReviews.style.display = 'block';
+        } else {
+            container.innerHTML = reviews.map(review => createReviewCard(review)).join('');
+            container.style.display = 'grid';
+        }
+    } catch (error) {
+        console.error('Error loading reviews:', error);
+        loading.style.display = 'none';
+        noReviews.innerHTML = `<div style="color: #c33;">Error loading reviews</div>`;
+        noReviews.style.display = 'block';
+    }
+}
+
+// Create review card HTML
+function createReviewCard(review) {
+    const date = new Date(review.createdAt);
+    const dateStr = date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric' 
+    });
+
+    const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+
+    return `
+        <div class="review-card">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                <div>
+                    <div class="review-rating">${stars}</div>
+                    <div style="margin-top: 8px;">
+                        <span class="review-author">${review.reviewerName || 'Anonymous'}</span>
+                        <span class="review-date">${dateStr}</span>
+                    </div>
+                </div>
+                <div style="font-size: 2rem; color: #f0f0f0; line-height: 1;">⭐</div>
+            </div>
+            <p class="review-comment">${escapeHtml(review.comment)}</p>
+        </div>
+    `;
+}
+
+// Escape HTML to prevent XSS
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
